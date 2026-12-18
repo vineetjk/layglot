@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "layglot"
+version = "0.1.0"
+description = "Self-hosted document translation that keeps the layout. Drop in a PDF in any language, get it back in English."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["translation", "pdf", "ocr", "layout", "self-hosted", "llm"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+  "pdfplumber>=0.11",
+  "pypdf>=4.0",
+  "pypdfium2>=4.30",
+  "reportlab>=4.0",
+  "pillow>=10.0",
+  "pytesseract>=0.3.10",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+layglot = "layglot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+layglot = ["web/*", "web/**/*"]

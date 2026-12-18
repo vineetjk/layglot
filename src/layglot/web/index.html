@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layglot</title>
+  <link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="./"><img src="logo-mark.svg" alt=""><span>Lay<b>glot</b></span></a>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <main>
+    <section id="drop" class="drop">
+      <input id="file" type="file" accept="application/pdf,.pdf" hidden>
+      <div class="drop-inner">
+        <img src="logo-mark.svg" alt="" class="drop-logo">
+        <h1>Drop a PDF to translate it into <span id="target">English</span></h1>
+        <p>Any language in. Layout, tables and pictures stay where they are. Scanned pages and text inside images are read too.</p>
+        <button id="pick" class="btn primary">Choose a PDF</button>
+        <p class="hint" id="limit"></p>
+      </div>
+    </section>
+
+    <section id="job" class="job" hidden>
+      <div class="toolbar">
+        <div class="doc">
+          <strong id="docname"></strong>
+          <span id="status" class="status"></span>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+        <div class="actions">
+          <div class="seg" role="group" aria-label="View">
+            <button data-view="both" class="on">Side by side</button>
+            <button data-view="translated">Translated only</button>
+          </div>
+          <label class="follow"><input type="checkbox" id="follow" checked> Follow</label>
+          <button id="cancel" class="btn">Stop</button>
+          <a id="download" class="btn primary" hidden>Download PDF</a>
+          <button id="again" class="btn" hidden>Translate another</button>
+        </div>
+      </div>
+      <div id="notes" class="notes" hidden></div>
+      <div id="pages" class="pages"></div>
+    </section>
+  </main>
+
+  <template id="page-tpl">
+    <article class="page">
+      <div class="label"><span class="num"></span><span class="state">Waiting</span></div>
+      <div class="pair">
+        <figure class="orig"><img alt="Original page" loading="lazy"><figcaption>Original</figcaption></figure>
+        <figure class="trans pending"><img alt="Translated page" loading="lazy"><div class="veil"><div class="spinner"></div><span>Waiting</span></div><figcaption>English</figcaption></figure>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

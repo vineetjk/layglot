@@ -1,0 +1,41 @@
+# Layglot with a local model served by Ollama.
+#   docker compose up -d
+#   docker compose exec ollama ollama pull qwen2.5:7b-instruct
+# Then open http://<this-machine>:8000 from any computer on the network.
+#
+# Already running a model server (vLLM, llama.cpp, LM Studio, a hosted API)?
+# Remove the ollama service and point LAYGLOT_API_BASE at it.
+
+services:
+  layglot:
+    build: .
+    image: layglot:latest
+    ports:
+      - "8000:8000"
+    environment:
+      LAYGLOT_API_BASE: http://ollama:11434/v1
+      LAYGLOT_MODEL: qwen2.5:7b-instruct
+      # LAYGLOT_API_KEY: ""
+      # LAYGLOT_ACCESS_TOKEN: change-me   # ask for a token before anyone can upload
+      # LAYGLOT_WORKERS: "2"
+    volumes:
+      - layglot-data:/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+    # For an NVIDIA GPU, uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - capabilities: [gpu]
+
+volumes:
+  layglot-data:
+  ollama-models:
