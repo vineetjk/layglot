@@ -1,0 +1,210 @@
+# Chinese to English terms for electrical drawings. One "source,target" per line.
+# Used as-is when a whole label (apart from part numbers and codes) matches, and
+# given to the model as preferred terms otherwise. Your own glossary overrides these.
+主回路,Main circuit
+控制回路,Control circuit
+主电路,Main circuit
+控制电路,Control circuit
+原理图,Schematic
+主回路原理图,Main circuit schematic
+控制回路原理图,Control circuit schematic
+电气原理图,Electrical schematic
+接线图,Wiring diagram
+布置图,Layout drawing
+柜体布置图,Cabinet layout
+端子图,Terminal diagram
+系统图,System diagram
+控制柜,Control cabinet
+电气柜,Electrical cabinet
+配电柜,Distribution cabinet
+配电箱,Distribution box
+操作台,Operator console
+断路器,Circuit breaker
+微型断路器,MCB
+塑壳断路器,MCCB
+空气开关,Circuit breaker
+漏电保护器,RCD
+漏电断路器,RCBO
+隔离开关,Isolator
+负荷开关,Load switch
+接触器,Contactor
+交流接触器,AC contactor
+直流接触器,DC contactor
+交流接触器线圈,AC contactor coil
+继电器,Relay
+中间继电器,Auxiliary relay
+时间继电器,Timer relay
+热继电器,Thermal overload relay
+安全继电器,Safety relay
+固态继电器,Solid-state relay
+熔断器,Fuse
+保险丝,Fuse
+变频器,VFD
+软启动器,Soft starter
+伺服驱动器,Servo drive
+伺服电机,Servo motor
+变压器,Transformer
+控制变压器,Control transformer
+隔离变压器,Isolation transformer
+电流互感器,Current transformer
+电压互感器,Voltage transformer
+电抗器,Reactor
+输入电抗器,Input reactor
+输出电抗器,Output reactor
+滤波器,Filter
+制动电阻,Braking resistor
+制动单元,Braking unit
+浪涌保护器,Surge protector
+开关电源,Switching power supply
+电源,Power supply
+控制电源,Control power
+电源进线,Power incoming
+主电源,Main power
+备用电源,Backup power
+电机,Motor
+电动机,Motor
+风机,Fan
+风扇,Fan
+散热风扇,Cooling fan
+柜内散热风扇,Cabinet cooling fan
+加热器,Heater
+温控器,Thermostat
+湿度控制器,Humidity controller
+柜内照明,Cabinet lighting
+照明,Lighting
+插座,Socket
+端子排,Terminal block
+端子,Terminal
+接线端子,Terminal
+接线盒,Junction box
+接地,Earth
+保护接地,Protective earth
+接地线,Earth wire
+接地排,Earth bar
+零线,Neutral
+零排,Neutral bar
+相线,Phase
+母线,Busbar
+电缆,Cable
+屏蔽电缆,Shielded cable
+屏蔽线,Shielded wire
+导线,Wire
+线槽,Cable duct
+按钮,Push button
+急停按钮,E-stop button
+急停,E-stop
+启动按钮,Start button
+停止按钮,Stop button
+启动,Start
+停止,Stop
+复位,Reset
+故障复位,Fault reset
+运行,Run
+故障,Fault
+报警,Alarm
+就绪,Ready
+手动,Manual
+自动,Auto
+手动/自动,Manual/Auto
+选择开关,Selector switch
+转换开关,Changeover switch
+旋钮,Rotary switch
+指示灯,Indicator lamp
+运行指示灯,Run indicator
+故障指示灯,Fault indicator
+电源指示灯,Power indicator
+报警指示灯,Alarm indicator
+蜂鸣器,Buzzer
+三色灯,Stack light
+限位开关,Limit switch
+接近开关,Proximity switch
+光电开关,Photoelectric switch
+传感器,Sensor
+温度传感器,Temperature sensor
+压力传感器,Pressure sensor
+编码器,Encoder
+触摸屏,HMI
+人机界面,HMI
+电压表,Voltmeter
+电流表,Ammeter
+电度表,Energy meter
+线圈,Coil
+触点,Contact
+常开,NO
+常闭,NC
+常开触点,NO contact
+常闭触点,NC contact
+辅助触点,Auxiliary contact
+输入,Input
+输出,Output
+数字量输入,Digital input
+数字量输出,Digital output
+模拟量输入,Analog input
+模拟量输出,Analog output
+至PLC输入,To PLC input
+至PLC输出,To PLC output
+备用,Spare
+备用回路,Spare circuit
+照明回路,Lighting circuit
+插座回路,Socket circuit
+空调回路,Air-con circuit
+三相,3-phase
+单相,1-phase
+交流,AC
+直流,DC
+额定电压,Rated voltage
+额定电流,Rated current
+额定功率,Rated power
+额定频率,Rated frequency
+铭牌,Nameplate
+型号,Model
+规格,Specification
+型号规格,Model / spec
+序号,No.
+名称,Name
+数量,Qty
+单位,Unit
+备注,Remarks
+说明,Notes
+注,Note
+地址,Address
+信号名称,Signal name
+类型,Type
+元件明细表,Parts list
+明细表,Parts list
+材料表,Bill of materials
+图号,Drawing no.
+图名,Title
+比例,Scale
+日期,Date
+设计,Designed
+制图,Drawn
+绘图,Drawn
+校对,Checked
+审核,Reviewed
+批准,Approved
+工艺,Process
+标准化,Standards
+版本,Rev.
+版次,Rev.
+项目,Project
+公司,Company
+客户,Customer
+页,Sheet
+进口,Imported
+红,Red
+绿,Green
+黄,Yellow
+蓝,Blue
+黑,Black
+白,White
+红色,Red
+绿色,Green
+黄色,Yellow
+蓝色,Blue
+黑色,Black
+白色,White
+红/绿,Red/green
+黄绿双色线,Yellow-green wire
+高压危险,Danger: high voltage
+当心触电,Caution: electric shock

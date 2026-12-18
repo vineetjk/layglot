@@ -7,11 +7,15 @@ batches as a JSON array so a page costs a few requests, not one per line.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import sqlite3
 import threading
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Callable, Sequence
 
 from .config import Settings
@@ -26,46 +30,91 @@ class TranslationError(RuntimeError):
 class Translator:
     name = "base"
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, cache: "Cache | None" = None):
         self.settings = settings
         self._cache: dict[str, str] = {}
         self._lock = threading.Lock()
+        self.disk = cache
+        self.context = ""  # "drawing" adds the rules for labels in technical drawings
+        self.hints: dict[str, str] = {}  # glossary terms to prefer, sent with each request
+        self.requests = 0
+
+    def cache_scope(self) -> str:
+        return f"{self.name}|{self.settings.target_lang}|{PROMPT_VERSION}"
 
     def translate(self, texts: Sequence[str], progress: ProgressFn | None = None) -> list[str]:
         """Translate texts, keeping order. Items that need no translation pass through."""
         out: list[str | None] = [None] * len(texts)
         todo: list[int] = []
+        seen: dict[str, int] = {}
+        scope = self.cache_scope() + "|" + self.context
         for i, text in enumerate(texts):
             if not needs_translation(text):
                 out[i] = text
                 continue
             with self._lock:
                 cached = self._cache.get(text)
+            if cached is None and self.disk is not None:
+                cached = self.disk.get(scope, text)
+                if cached is not None:
+                    with self._lock:
+                        self._cache[text] = cached
             if cached is not None:
                 out[i] = cached
+            elif text in seen:
+                continue  # filled in from the first copy below
             else:
+                seen[text] = i
                 todo.append(i)
 
-        done = len(texts) - len(todo)
+        total = len(texts)
+        done = [total - len(todo)]
         if progress:
-            progress(done, len(texts))
-        for batch in _batches(todo, texts, self.settings.batch_chars):
+            progress(min(done[0], total), total)
+        batches = list(_batches(todo, texts, self.settings.batch_chars))
+
+        def run(batch: list[int]) -> None:
             results = self._translate_batch([texts[i] for i in batch])
             for i, result in zip(batch, results):
                 result = result.strip() or texts[i]
                 out[i] = result
                 with self._lock:
                     self._cache[texts[i]] = result
-            done += len(batch)
-            if progress:
-                progress(done, len(texts))
+                if self.disk is not None:
+                    self.disk.put(scope, texts[i], result)
+            with self._lock:
+                done[0] += len(batch)
+                if progress:
+                    progress(min(done[0], total), total)
+
+        workers = max(1, min(self.settings.concurrency, len(batches)))
+        if workers == 1:
+            for batch in batches:
+                run(batch)
+        else:
+            with ThreadPoolExecutor(workers) as pool:
+                for f in [pool.submit(run, b) for b in batches]:
+                    f.result()
+        for i, text in enumerate(texts):
+            if out[i] is None:
+                out[i] = self._cache.get(text, text)
         return [t if t is not None else "" for t in out]
+
+    def shorten(self, items: Sequence[tuple[str, int]]) -> list[str]:
+        """Shorter wordings for texts that do not fit their place. items: (text, max characters)."""
+        out = []
+        for text, budget in items:
+            out.append(text)
+        return out
 
     def _translate_batch(self, texts: list[str]) -> list[str]:  # pragma: no cover - abstract
         raise NotImplementedError
 
     def describe(self) -> str:
         return self.name
+
+
+PROMPT_VERSION = "2"
 
 
 class EchoTranslator(Translator):
@@ -84,11 +133,25 @@ Rules:
 - Translate faithfully and naturally. Do not add notes, explanations or quotes.
 - Keep numbers, units, dates, codes, part numbers, URLs, e-mail addresses and product or company names as they are.
 - If a string is already in {target}, or is not language at all, return it unchanged.
-- Keep line breaks only where they separate list items."""
+- Keep line breaks only where they separate list items.
+- Markers like {{{{1}}}}, {{{{2}}}} stand for codes (part numbers, designators, signals, units). Keep every marker exactly once, where it belongs in the translation.{context}{hints}"""
+
+DRAWING_RULES = """
+These strings are labels from a technical drawing (an electrical schematic, wiring diagram, terminal plan, parts list or title block):
+- Translate each label on its own, tersely, as an engineer would label a drawing: use the standard term (circuit breaker, contactor, terminal block, shielded cable, emergency stop), no articles and no full sentences unless the source is a sentence.
+- Keep the source's capitalisation style for headings in capitals; otherwise capitalise only the first word.
+- If a string already contains its {target} wording next to the source text, return just the {target} wording."""
+
+SHORTEN_PROMPT = """You shorten {target} labels from a technical drawing so they fit a small space.
+You receive a JSON array of objects {{"text": ..., "max": N}}. For each one, return a wording of at most N characters with the same meaning, using standard abbreviations from electrical drawings (CB for circuit breaker, Term. for terminal, Ctrl for control, Pwr for power, Temp. for temperature, No. for number, Qty for quantity) and dropping words that add nothing. Keep every marker like {{{{1}}}} and every code exactly.
+Return only a JSON object {{"t": [...]}} with one string per input, in order."""
 
 
 class OpenAITranslator(Translator):
     name = "openai"
+
+    def cache_scope(self) -> str:
+        return f"{self.settings.model}|{self.settings.target_lang}|{PROMPT_VERSION}"
 
     def describe(self) -> str:
         return f"{self.settings.model} at {self.settings.api_base}"
@@ -104,13 +167,47 @@ class OpenAITranslator(Translator):
         # The model returned the wrong number of items or bad JSON: go one by one.
         return [self._request([t])[0] for t in texts]
 
+    def _system_prompt(self, texts: list[str]) -> str:
+        target = self.settings.target_name
+        context = DRAWING_RULES.format(target=target) if self.context == "drawing" else ""
+        hints = ""
+        used = {k: v for k, v in self.hints.items() if any(k in t for t in texts)}
+        if used:
+            pairs = "; ".join(f"{k} = {v}" for k, v in list(used.items())[:40])
+            hints = f"\nPreferred terms: {pairs}"
+        return SYSTEM_PROMPT.format(target=target, context=context, hints=hints)
+
+    def shorten(self, items: Sequence[tuple[str, int]]) -> list[str]:
+        if not items:
+            return []
+        payload_items = [{"text": t, "max": int(n)} for t, n in items]
+        payload = {
+            "model": self.settings.model,
+            "temperature": self.settings.temperature,
+            "messages": [
+                {"role": "system", "content": SHORTEN_PROMPT.format(target=self.settings.target_name)},
+                {"role": "user", "content": json.dumps(payload_items, ensure_ascii=False)},
+            ],
+        }
+        payload.update(self.settings.extra_body or {})
+        try:
+            data = self._post(payload)
+            content = data["choices"][0]["message"]["content"] or ""
+            result = _parse_items(content, len(items))
+        except Exception:  # a failed shortening is not fatal: the text is made smaller instead
+            return [t for t, _ in items]
+        if len(result) != len(items):
+            return [t for t, _ in items]
+        return [r.strip() or t for r, (t, _) in zip(result, items)]
+
     def _request(self, texts: list[str]) -> list[str]:
         s = self.settings
+        self.requests += 1
         payload = {
             "model": s.model,
             "temperature": s.temperature,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT.format(target=s.target_name)},
+                {"role": "system", "content": self._system_prompt(texts)},
                 {"role": "user", "content": json.dumps(texts, ensure_ascii=False)},
             ],
             "response_format": {"type": "json_object"},
@@ -195,9 +292,40 @@ def _batches(indices: list[int], texts: Sequence[str], max_chars: int):
         yield batch
 
 
+class Cache:
+    """Translations kept on disk, so a label seen on page 3 of last week's drawing costs nothing today."""
+
+    def __init__(self, path: str | Path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("CREATE TABLE IF NOT EXISTS t (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _key(scope: str, text: str) -> str:
+        return hashlib.sha256(f"{scope}\x00{text}".encode()).hexdigest()
+
+    def get(self, scope: str, text: str) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT v FROM t WHERE k=?", (self._key(scope, text),)).fetchone()
+        return row[0] if row else None
+
+    def put(self, scope: str, text: str, value: str) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO t VALUES (?, ?)", (self._key(scope, text), value))
+
+
 def make_translator(settings: Settings) -> Translator:
     backends = {"openai": OpenAITranslator, "echo": EchoTranslator}
+    cache = None
+    if settings.cache:
+        try:
+            cache = Cache(Path(settings.data_dir) / "cache.sqlite")
+        except Exception:  # pragma: no cover - read-only home etc.
+            cache = None
     try:
-        return backends[settings.backend](settings)
+        return backends[settings.backend](settings, cache)
     except KeyError:
         raise ValueError(f"Unknown backend '{settings.backend}'. Choose one of: {', '.join(backends)}") from None

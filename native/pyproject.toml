@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "layglot-native"
+version = "0.2.0"
+description = "Fast PDF content-stream scanner for Layglot (optional)"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+
+[tool.maturin]
+module-name = "layglot_native"

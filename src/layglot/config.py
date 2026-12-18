@@ -22,7 +22,7 @@ def _env(name: str, default: str | None = None) -> str | None:
 
 @dataclass
 class Settings:
-    # Translation backend: "openai" (any OpenAI-compatible endpoint), "argos" (offline), "echo" (testing)
+    # Translation backend: "openai" (any OpenAI-compatible endpoint) or "echo" (testing)
     backend: str = "openai"
     api_base: str = "http://localhost:11434/v1"
     api_key: str = ""
@@ -31,6 +31,14 @@ class Settings:
     request_timeout: float = 180.0
     extra_body: dict = field(default_factory=dict)  # merged into each chat request, e.g. {"chat_template_kwargs": {"enable_thinking": false}}
     batch_chars: int = 2500
+    concurrency: int = 4  # translation requests sent at the same time
+    cache: bool = True  # keep translations in <data_dir>/cache.sqlite
+
+    # Glossary: "electrical" (built in), paths to CSV files (source,target), or "none"; comma separated
+    glossary: str = "electrical"
+    # Layout: "auto" treats pages with many drawn lines as drawings (one block per label), "drawing" or "document"
+    layout: str = "auto"
+    pages_per_chunk: int = 8
 
     # Only English is offered for now; kept as a setting so other targets can follow.
     target_lang: str = "en"

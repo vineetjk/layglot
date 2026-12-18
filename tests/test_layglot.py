@@ -1,7 +1,7 @@
 import threading
 from pathlib import Path
 
-import pdfplumber
+import pypdfium2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,8 +68,8 @@ def test_translate_pdf_end_to_end(sample, model_server, tmp_path):
     out = tmp_path / "out.pdf"
     stats = translate_pdf(sample, out, settings, make_translator(settings), on_event=events.append, preview_dir=tmp_path / "prev")
     assert stats["translated_pages"] == 3
-    with pdfplumber.open(out) as pdf:
-        p1, p2, p3 = (p.extract_text() for p in pdf.pages)
+    pdf = pypdfium2.PdfDocument(str(out))
+    p1, p2, p3 = (" ".join(pdf[i].get_textpage().get_text_range().split()) for i in range(3))
     assert "Operating instructions for the frequency inverter" in p1
     assert "Bedienungsanleitung" not in p1  # original text layer is gone
     assert "Input voltage" in p1 and "380 – 480 V" in p1

@@ -1,7 +1,9 @@
 """A stand-in for an OpenAI-compatible model server, for tests and demos without a GPU.
 
-It answers /v1/chat/completions with fixed English for the sample document
-(tests/make_sample.py) and marks anything else as untranslated. It is not a translator.
+It answers /v1/chat/completions with fixed English for the sample documents
+(tests/make_sample.py and tests/make_schematics.py) and returns anything else
+unchanged, which Layglot treats as untranslated. It is not a translator: previews
+made with it show the layout work, not translation quality.
 Run: python tests/fake_model_server.py 8090
 """
 
@@ -41,6 +43,42 @@ PHRASES = {
 }
 
 
+# Chinese labels of tests/make_schematics.py, as Layglot sends them (codes masked as {{n}}).
+PHRASES.update({
+    "{{1}} 输入/输出地址表 {{2}} LIST": "{{1}} {{2}} LIST",
+    "{{1}}. 变频器参数设置详见调试说明书第{{2}}章。": "{{1}}. For VFD parameter settings, see chapter {{2}} of the commissioning manual.",
+    "{{1}}. 所有接地线采用黄绿双色线，截面积不小于{{2}}。": "{{1}}. All earth wires are green/yellow, cross-section at least {{2}}.",
+    "{{1}}. 未注明的控制线截面积均为{{2}} ，颜色为蓝色。": "{{1}}. Unmarked control wires are {{2}}, blue.",
+    "主接触器线圈": "Main contactor coil",
+    "变频器控制柜": "VFD control cabinet",
+    "变频器故障输出": "VFD fault output",
+    "变频器频率给定 {{1}}": "VFD frequency reference {{1}}",
+    "图 {{1}} 柜门警示标签": "Fig. {{1}} Cabinet door warning label",
+    "张工": "Zhang (Eng.)",
+    "李工": "Li (Eng.)",
+    "急停按钮常闭触点": "E-stop button NC contact",
+    "柜体布置图 (示意)": "Cabinet layout (schematic)",
+    "柜内温度 {{1}}": "Cabinet temperature {{1}}",
+    "示例电气有限公司": "Example Electric Co., Ltd.",
+    "第 {{1}} 张共 {{2}} 张": "Sheet {{1}} of {{2}}",
+    "至{{1}}输入": "To {{1}} input",
+    "至端子排 {{1}}": "To terminal strip {{1}}",
+    "额定电压三相 {{1}}": "Rated voltage 3-phase {{1}}",
+    "高压危险": "DANGER: HIGH VOLTAGE",
+    "电源分配图": "Power distribution diagram",
+    "铭牌": "Nameplate",
+    "非专业人员禁止打开": "Authorised personnel only",
+    "元件明细表": "Parts list",
+    "元件明细": "Parts list",
+    "所有接地线采用黄绿双色线": "All earth wires yellow-green",
+    "面积不小于": "cross-section at least",
+    "未注明的控制线截面积均为": "Unmarked control wires:",
+    "颜色为蓝色": "colour blue",
+    "变频器参数设置详见调试说明书第": "VFD parameters: see commissioning manual, chapter",
+    "非专业人员禁止打开": "Authorized personnel only",
+})
+
+
 def translate(text: str) -> str:
     if text in PHRASES:
         return PHRASES[text]
@@ -53,7 +91,9 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length))
         items = json.loads(body["messages"][-1]["content"])
-        content = json.dumps({"t": [translate(t) for t in items]}, ensure_ascii=False)
+        # A shortening request sends {"text", "max"} objects; the stand-in returns the text as it is.
+        out = [t["text"] if isinstance(t, dict) else translate(t) for t in items]
+        content = json.dumps({"t": out}, ensure_ascii=False)
         reply = {"choices": [{"message": {"role": "assistant", "content": content}}]}
         data = json.dumps(reply).encode()
         self.send_response(200)

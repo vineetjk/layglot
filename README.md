@@ -24,6 +24,10 @@ point Layglot at is a hosted one.
 - **Any model**: anything that speaks the OpenAI chat API works: Ollama, vLLM, llama.cpp,
   LM Studio, LiteLLM, or a hosted API.
 - **Any language in, English out.** More target languages are planned.
+- **Built for engineering drawings**, above all Chinese electrical schematics where Chinese
+  and English sit side by side: only the Chinese is replaced, every English label, part
+  number, net name, unit and designator stays exactly as it was. See
+  [Chinese electrical drawings](#chinese-electrical-drawings).
 
 ## Quick start
 
@@ -85,6 +89,70 @@ layglot translate manual.pdf --server http://10.0.0.5:8000 --token change-me   #
 
 Run `layglot translate --help` for every option.
 
+## Chinese electrical drawings
+
+Layglot's main use is long sets of electrical schematics from Chinese suppliers, where
+Chinese labels and English codes are mixed on every sheet:
+
+```bash
+layglot translate panel-drawings.pdf --source zh            # 300 sheets, in place
+layglot translate panel-drawings.pdf --glossary my-terms.csv,electrical
+```
+
+What it does on a drawing:
+
+- **Replaces only the Chinese.** On a vector page each label is found by its own drawing
+  operators, and only the operators that paint Chinese are removed. `QF1`, `NXB-63 3P C32`,
+  `AC380V`, `XT1-3`, `24VDC` and any English text are the original PDF objects, untouched.
+  Inside a label, codes and values are masked before translation and put back unchanged.
+- **Keeps each label in its box.** The English gets the room around the label up to the next
+  wire, text or table rule; it is shrunk, wrapped and, when it still does not fit, shortened
+  with standard abbreviations (`Pwr distr. diagram`) and then by the model.
+- **Rotated and vertical text** on vector pages (labels along a wire, vertical cabinet names)
+  is translated and drawn in the same direction.
+- **Title blocks, parts lists and tables** are read cell by cell; a table rule is never
+  crossed.
+- **Scanned sheets, nameplates, warning signs and CAD text turned into outlines** are read
+  with OCR (Chinese and English together). Chinese labels are painted over and replaced; the
+  English and the codes next to them keep the picture's own ink, so an OCR misread can never
+  change a part number. Notes are read again line by line so each one is translated as a
+  whole sentence.
+- **Electrical glossary.** A built-in list of a few hundred terms (断路器 → Circuit breaker,
+  中间继电器 → Auxiliary relay, 端子排 → Terminal block …) is used directly for whole labels
+  and given to the model as hints for the rest, so the same term is translated the same way
+  on every sheet. Add your own CSV files (`source,target` per line) with `--glossary`.
+- **Fast on long sets.** Repeated labels are translated once (and cached between runs),
+  requests go to the model in parallel, and pages are processed in chunks so memory stays
+  flat on long files.
+
+### The Rust part
+
+PDF content streams from CAD tools can be tens of megabytes per sheet, and reading them
+byte by byte is the one part of the work that Python is slow at. That part, the content
+stream scanner, is written in Rust (`native/`, built with PyO3):
+
+- it tokenises each content stream and follows the graphics and text state to find where
+  every text operator lands on the page, which Form XObjects are drawn where, and every
+  table rule and wire;
+- it also decodes ASCII85-encoded streams, which some drawing tools produce and which
+  Python's decoder handles slowly.
+
+Measured on 300 generated A3 schematic sheets (17 MB, with OCR and the model left out),
+reading and rebuilding the pages took 61 s with the Python scanner and 22 s with the Rust
+one; the scanner itself is about 10 times faster. The Rust version returns exactly the same
+results as the Python one (the tests compare them, also on damaged streams), and Layglot
+falls back to Python when the extension is not installed. Everything else (OCR, layout,
+the model calls) already runs in native libraries or waits on the model, so it stays in
+Python.
+
+```bash
+pip install ./native        # needs a Rust toolchain (https://rustup.rs); the Docker image includes it
+layglot doctor              # shows "Fast scanner (Rust): installed"
+```
+
+Scanned sheets take a few seconds each for OCR; vector sheets take a fraction of a second
+before the model.
+
 ## Configuration
 
 Every setting can be given as an environment variable (or in a `.env` file you source).
@@ -96,6 +164,12 @@ See [.env.example](.env.example).
 | `LAYGLOT_MODEL` | `qwen2.5:7b-instruct` | Model name on that endpoint |
 | `LAYGLOT_API_KEY` | | API key, if the endpoint needs one |
 | `LAYGLOT_EXTRA_BODY` | | JSON added to every request, e.g. `{"chat_template_kwargs": {"enable_thinking": false}}` for thinking models |
+| `LAYGLOT_SOURCE_LANG` | `auto` | Source language if known, e.g. `zh` |
+| `LAYGLOT_TARGET_LANG` | `en` | Target language. English is the tested one |
+| `LAYGLOT_GLOSSARY` | `electrical` | Built-in terms, your CSV files (comma separated), or `none` |
+| `LAYGLOT_LAYOUT` | `auto` | `drawing` keeps every label separate, `document` joins lines into paragraphs |
+| `LAYGLOT_CONCURRENCY` | `4` | Requests sent to the model at the same time |
+| `LAYGLOT_CACHE` | `true` | Reuse translations of text seen before |
 | `LAYGLOT_OCR` | `auto` | `auto` reads scans and pictures, `force` OCRs every page, `off` skips OCR |
 | `LAYGLOT_OCR_LANGS` | `auto` | Tesseract languages; `auto` picks them from the detected script |
 | `LAYGLOT_HOST` / `LAYGLOT_PORT` | `127.0.0.1` / `8000` | Where the server listens |
@@ -131,7 +205,9 @@ PDF ──► read each page ─┬─ text layer ──────────
 ### Current limits
 
 - PDF only for now. Word, PowerPoint and Excel files are next.
-- Rotated text is kept in the original language.
+- On scanned sheets, sideways and vertical Chinese labels are not read yet (on vector pages
+  they are). Very small or faint scanned text can be misread; such labels stay in Chinese
+  rather than being guessed.
 - Translated text uses DejaVu Sans, so the original typeface is not kept.
 - OCR quality depends on the installed Tesseract language packs; the Docker image installs
   the common ones (see `OCR_LANGS` in the `Dockerfile`).
@@ -156,8 +232,11 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The tests build a sample PDF (German, Spanish, a table, a picture with French text and a
-scanned page) and run it through a stand-in model server, so no GPU is needed.
+The tests build sample PDFs (German, Spanish, a table, a picture with French text and a
+scanned page; and five sheets of Chinese electrical drawings: vector, scanned, a parts list,
+pictures and outlined CAD text) and run them through a stand-in model server that returns
+fixed translations, so no GPU or model is needed. `python tests/make_schematics.py big.pdf
+--pages 300` builds a long set for speed tests.
 
 ## Licence
 

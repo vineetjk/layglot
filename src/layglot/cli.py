@@ -32,6 +32,11 @@ def _settings(args) -> Settings:
         ocr=getattr(args, "ocr", None),
         ocr_langs=getattr(args, "ocr_langs", None),
         target_lang=getattr(args, "target", None),
+        source_lang=getattr(args, "source", None),
+        glossary=getattr(args, "glossary", None),
+        layout=getattr(args, "layout", None),
+        concurrency=getattr(args, "concurrency", None),
+        cache=False if getattr(args, "no_cache", False) else None,
         host=getattr(args, "host", None),
         port=getattr(args, "port", None),
         data_dir=Path(args.data_dir).expanduser() if getattr(args, "data_dir", None) else None,
@@ -47,7 +52,13 @@ def _model_args(p: argparse.ArgumentParser) -> None:
     g.add_argument("--api-key", help="API key if the server needs one (env LAYGLOT_API_KEY)")
     g.add_argument("--model", help="Model name (env LAYGLOT_MODEL)")
     g.add_argument("--extra-body", help='JSON merged into each request, e.g. \'{"chat_template_kwargs":{"enable_thinking":false}}\'')
-    g.add_argument("--target", help=argparse.SUPPRESS)  # only English for now
+    g.add_argument("--source", help="Source language if known, e.g. zh (default: detect). zh also makes scans and pictures read as Chinese")
+    g.add_argument("--target", help="Target language code (default en). Other targets work but are less tested")
+    g.add_argument("--concurrency", type=int, help="Translation requests sent at the same time (default 4)")
+    g.add_argument("--no-cache", action="store_true", help="Do not reuse or store translations")
+    d = p.add_argument_group("drawings")
+    d.add_argument("--glossary", help="'electrical' (built in, default), CSV files (source,target) separated by commas, or 'none'")
+    d.add_argument("--layout", choices=["auto", "drawing", "document"], help="drawing: one block per label; document: join lines into paragraphs; auto decides per page")
     o = p.add_argument_group("OCR")
     o.add_argument("--ocr", choices=["auto", "off", "force"], help="auto: scanned pages and pictures (default); force: OCR every page")
     o.add_argument("--ocr-langs", help="Tesseract languages, e.g. deu+fra. Default: detect by script")
@@ -175,6 +186,9 @@ def cmd_doctor(args) -> int:
         print(f"  OCR: Tesseract found, {len(langs)} language packs: {' '.join(langs[:20])}{' …' if len(langs) > 20 else ''}")
     else:
         print("  OCR: Tesseract not found. Scanned pages and text in pictures will be skipped.")
+    from .pdf import content
+
+    print(f"  Fast scanner (Rust): {'installed' if content.native_available() else 'not installed, using the Python version (pip install ./native for large CAD files)'}")
     regular, _ = fonts()
     print(f"  Font: {'DejaVu Sans' if regular.startswith('Layglot') else 'Helvetica (install DejaVu Sans for wider character coverage)'}")
     translator = make_translator(settings)

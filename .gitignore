@@ -8,3 +8,4 @@ dist/
 tests/output/
 *.en.pdf
 .env
+native/target/
