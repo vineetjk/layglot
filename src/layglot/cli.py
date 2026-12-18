@@ -204,6 +204,12 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_worker(args) -> int:
+    from . import worker
+
+    return worker.main(args.action, args.job_dir, _settings(args))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="layglot", description="Translate documents into English and keep the layout.")
     parser.add_argument("--version", action="version", version=f"layglot {__version__}")
@@ -233,6 +239,12 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("doctor", help="Check OCR, fonts and the model connection")
     _model_args(d)
     d.set_defaults(func=cmd_doctor)
+
+    # Used by the Rust server (layglot-server) to run the engine; not meant to be typed.
+    w = sub.add_parser("worker", help="Engine process started by layglot-server (internal)")
+    w.add_argument("action", choices=["info", "prepare", "run"])
+    w.add_argument("job_dir", nargs="?")
+    w.set_defaults(func=cmd_worker)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")

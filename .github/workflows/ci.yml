@@ -1,0 +1,197 @@
+# Builds and tests everything on every push and pull request:
+#   - the engine (Python + its Rust scanner), with the full test suite
+#   - the Rust server on Linux, macOS and Windows
+#   - the client package (CLI + web client) and the engine wheels
+#   - the Docker image, started and checked
+#   - the documentation site
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  engine:
+    name: Engine tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native
+            server
+      - name: OCR, fonts for the test drawings
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr tesseract-ocr-osd tesseract-ocr-chi-sim tesseract-ocr-chi-sim-vert \
+            tesseract-ocr-deu tesseract-ocr-fra tesseract-ocr-spa \
+            fonts-dejavu-core fonts-noto-cjk fonts-wqy-zenhei
+      - name: Install the engine and its Rust scanner
+        run: pip install -e ".[dev]" ./native
+      - name: Build the Rust server
+        run: cargo build --release --locked --manifest-path server/Cargo.toml
+      - name: Check the install
+        run: layglot doctor --backend echo
+      - name: Tests
+        env:
+          LAYGLOT_SERVER_BIN: ${{ github.workspace }}/server/target/release/layglot-server
+        run: pytest -v
+
+  server:
+    name: Server (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, bin: layglot-server }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, bin: layglot-server }
+          - { name: macos-arm64, os: macos-14, bin: layglot-server }
+          - { name: windows-x86_64, os: windows-2022, bin: layglot-server.exe }
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+      - name: Format
+        if: matrix.name == 'linux-x86_64'
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Unit tests
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layglot-server-${{ matrix.name }}
+          path: server/target/release/${{ matrix.bin }}
+          if-no-files-found: error
+
+  client:
+    name: Client package (CLI + web client)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the sdist and wheel
+        run: |
+          pip install build twine
+          python -m build
+          twine check dist/*
+      - name: Install the wheel in a clean environment and run it
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          /tmp/clean/bin/layglot --version
+          /tmp/clean/bin/layglot doctor --backend echo
+          /tmp/clean/bin/python -c "import importlib.resources as r; assert (r.files('layglot') / 'web' / 'index.html').is_file()"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layglot-client
+          path: dist/*
+          if-no-files-found: error
+
+  engine-wheels:
+    name: Engine wheels (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, manylinux: auto }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { name: macos-universal, os: macos-14, target: universal2-apple-darwin, manylinux: "" }
+          - { name: windows-x86_64, os: windows-2022, target: x64, manylinux: "" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: native
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layglot-native-${{ matrix.name }}
+          path: native/dist/*.whl
+          if-no-files-found: error
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: layglot:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the container and check it answers
+        run: |
+          docker run -d --name layglot -p 8000:8000 -e LAYGLOT_BACKEND=echo layglot:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/info | tee info.json
+          grep -q '"server"' info.json
+          curl -fsS http://127.0.0.1:8000/ | grep -q Layglot
+          docker exec layglot layglot doctor --backend echo
+      - name: Server log
+        if: always()
+        run: docker logs layglot || true
+
+  docs:
+    name: Documentation site
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - run: npm run build

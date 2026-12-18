@@ -4,3 +4,7 @@
 tests/output
 .pytest_cache
 .venv
+native/target
+server/target
+docs
+.github

@@ -1,0 +1,151 @@
+# Runs when a version tag (v0.3.0, v0.4.0, ...) is pushed. It builds everything CI builds
+# and publishes it: a GitHub release with the client package, engine wheels and server
+# binaries, and the Docker image on GitHub Container Registry (ghcr.io/<owner>/layglot).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-version:
+    name: Tag matches the version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for file in pyproject.toml native/Cargo.toml server/Cargo.toml; do
+            version=$(grep -m1 '^version' "$file" | cut -d'"' -f2)
+            echo "$file: $version"
+            test "$version" = "$tag" || { echo "::error file=$file::version $version does not match tag $GITHUB_REF_NAME"; exit 1; }
+          done
+
+  client:
+    name: Client package
+    needs: check-version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-client
+          path: dist/*
+
+  engine-wheels:
+    name: Engine wheels (${{ matrix.name }})
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, manylinux: auto }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { name: macos-universal, os: macos-14, target: universal2-apple-darwin, manylinux: "" }
+          - { name: windows-x86_64, os: windows-2022, target: x64, manylinux: "" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: native
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-native-${{ matrix.name }}
+          path: native/dist/*.whl
+
+  server:
+    name: Server (${{ matrix.name }})
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, bin: layglot-server, archive: tar.gz }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, bin: layglot-server, archive: tar.gz }
+          - { name: macos-arm64, os: macos-14, bin: layglot-server, archive: tar.gz }
+          - { name: windows-x86_64, os: windows-2022, bin: layglot-server.exe, archive: zip }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked --manifest-path server/Cargo.toml
+      - name: Package
+        shell: bash
+        run: |
+          name="layglot-server-${GITHUB_REF_NAME}-${{ matrix.name }}"
+          mkdir -p "pkg/$name"
+          cp "server/target/release/${{ matrix.bin }}" LICENSE "pkg/$name/"
+          cd pkg
+          if [ "${{ matrix.archive }}" = zip ]; then 7z a "$name.zip" "$name" > /dev/null; else tar czf "$name.tar.gz" "$name"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-server-${{ matrix.name }}
+          path: pkg/*.${{ matrix.archive }}
+
+  github-release:
+    name: GitHub release
+    needs: [client, engine-wheels, server]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+
+  docker:
+    name: Docker image
+    needs: check-version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/layglot
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

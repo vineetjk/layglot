@@ -9,3 +9,7 @@ tests/output/
 *.en.pdf
 .env
 native/target/
+server/target/
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

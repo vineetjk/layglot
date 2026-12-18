@@ -298,7 +298,8 @@ class Cache:
     def __init__(self, path: str | Path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        # Several worker processes (the Rust server runs one per document) can share this file.
+        self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None, timeout=30)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("CREATE TABLE IF NOT EXISTS t (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         self._lock = threading.Lock()
@@ -314,7 +315,10 @@ class Cache:
 
     def put(self, scope: str, text: str, value: str) -> None:
         with self._lock:
-            self._db.execute("INSERT OR REPLACE INTO t VALUES (?, ?)", (self._key(scope, text), value))
+            try:
+                self._db.execute("INSERT OR REPLACE INTO t VALUES (?, ?)", (self._key(scope, text), value))
+            except sqlite3.OperationalError:  # busy for too long: the translation is still used, only not kept
+                pass
 
 
 def make_translator(settings: Settings) -> Translator:

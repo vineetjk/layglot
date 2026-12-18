@@ -1,0 +1,416 @@
+{
+  "generated": "2026-12-18",
+  "layglot": "0.3.0",
+  "rust_scanner": true,
+  "model": {
+    "name": "stand-in",
+    "stand_in": true
+  },
+  "seconds": 22.1,
+  "drawings": {
+    "source": "tests/make_schematics.py (generated A3 sheets that copy what CAD exports look like)",
+    "stats": {
+      "pages": 5,
+      "translated_pages": 5,
+      "blocks": 225,
+      "ocr_blocks": 76,
+      "kept": 258,
+      "glossary": 175,
+      "model": 50,
+      "shortened": 0,
+      "seconds": 17.21,
+      "requests": 1
+    },
+    "sheets": [
+      {
+        "page": 1,
+        "title": "Power circuit, vector drawing",
+        "about": "Labels in three kinds of Chinese font, text along wires, a reused symbol, the parts list and title block.",
+        "before": "/results/sheet1-before.webp",
+        "after": "/results/sheet1-after.webp",
+        "chinese_left_in_text_layer": 0
+      },
+      {
+        "page": 2,
+        "title": "Control circuit, vector drawing",
+        "about": "Small labels between wires, vertical cabinet names and notes.",
+        "before": "/results/sheet2-before.webp",
+        "after": "/results/sheet2-after.webp",
+        "chinese_left_in_text_layer": 0
+      },
+      {
+        "page": 3,
+        "title": "Scanned copy of sheet 1",
+        "about": "No text layer at all: everything is read by OCR, painted over and replaced.",
+        "before": "/results/sheet3-before.webp",
+        "after": "/results/sheet3-after.webp",
+        "chinese_left_in_text_layer": 0
+      },
+      {
+        "page": 4,
+        "title": "Sheet with pictures",
+        "about": "A nameplate photo and warning signs with Chinese inside the pictures.",
+        "before": "/results/sheet4-before.webp",
+        "after": "/results/sheet4-after.webp",
+        "chinese_left_in_text_layer": 0
+      },
+      {
+        "page": 5,
+        "title": "CAD text turned into outlines",
+        "about": "Every label is drawn as vector outlines (SHX fonts), so it is read with OCR.",
+        "before": "/results/sheet5-before.webp",
+        "after": "/results/sheet5-after.webp",
+        "chinese_left_in_text_layer": 0
+      }
+    ],
+    "closeups": [
+      {
+        "page": 1,
+        "box": [
+          0.75,
+          0.035,
+          0.98,
+          0.17
+        ],
+        "title": "Parts list",
+        "about": "Read cell by cell. Part numbers stay the original PDF text; only the Chinese cells change.",
+        "before": "/results/closeup1-before.webp",
+        "after": "/results/closeup1-after.webp"
+      },
+      {
+        "page": 1,
+        "box": [
+          0.49,
+          0.14,
+          0.76,
+          0.56
+        ],
+        "title": "Control circuit labels",
+        "about": "Designators and wire numbers are untouched. Each Chinese label gets the room up to the next wire.",
+        "before": "/results/closeup2-before.webp",
+        "after": "/results/closeup2-after.webp"
+      },
+      {
+        "page": 1,
+        "box": [
+          0.63,
+          0.835,
+          0.985,
+          0.97
+        ],
+        "title": "Title block",
+        "about": "Each cell is translated on its own and never crosses a table rule.",
+        "before": "/results/closeup3-before.webp",
+        "after": "/results/closeup3-after.webp"
+      },
+      {
+        "page": 3,
+        "box": [
+          0.63,
+          0.835,
+          0.985,
+          0.97
+        ],
+        "title": "The same title block on the scan",
+        "about": "Chinese is painted over with the paper colour and redrawn; codes and dates keep the scan's own ink.",
+        "before": "/results/closeup4-before.webp",
+        "after": "/results/closeup4-after.webp"
+      },
+      {
+        "page": 4,
+        "box": [
+          0.635,
+          0.18,
+          0.85,
+          0.64
+        ],
+        "title": "Not solved yet: some Chinese in pictures",
+        "about": "Most of the nameplate and sign is translated, but two short labels are missed by OCR and stay in Chinese.",
+        "gap": true,
+        "before": "/results/closeup5-before.webp",
+        "after": "/results/closeup5-after.webp"
+      }
+    ],
+    "kept": [
+      {
+        "text": "QF1",
+        "before": 1,
+        "after": 1
+      },
+      {
+        "text": "KM1",
+        "before": 3,
+        "after": 3
+      },
+      {
+        "text": "KA1",
+        "before": 2,
+        "after": 2
+      },
+      {
+        "text": "XT1",
+        "before": 4,
+        "after": 4
+      },
+      {
+        "text": "NXB-63 3P C32",
+        "before": 4,
+        "after": 4
+      },
+      {
+        "text": "AC380V",
+        "before": 2,
+        "after": 2
+      },
+      {
+        "text": "24VDC",
+        "before": 2,
+        "after": 2
+      },
+      {
+        "text": "MAIN CIRCUIT",
+        "before": 2,
+        "after": 2
+      },
+      {
+        "text": "PE",
+        "before": 2,
+        "after": 2
+      }
+    ],
+    "examples": [
+      {
+        "source": "元件明细表",
+        "translation": "Parts list",
+        "via": "glossary"
+      },
+      {
+        "source": "主回路 MAIN CIRCUIT",
+        "translation": "MAIN CIRCUIT",
+        "via": "glossary"
+      },
+      {
+        "source": "序号",
+        "translation": "No.",
+        "via": "glossary"
+      },
+      {
+        "source": "名称",
+        "translation": "Name",
+        "via": "glossary"
+      },
+      {
+        "source": "型号规格",
+        "translation": "Model / spec",
+        "via": "glossary"
+      },
+      {
+        "source": "数量",
+        "translation": "Qty",
+        "via": "glossary"
+      },
+      {
+        "source": "备注",
+        "translation": "Remarks",
+        "via": "glossary"
+      },
+      {
+        "source": "断路器",
+        "translation": "Circuit breaker",
+        "via": "glossary"
+      },
+      {
+        "source": "三相 AC380V 50Hz 电源进线",
+        "translation": "3-phase AC380V 50Hz power incoming",
+        "via": "glossary"
+      },
+      {
+        "source": "交流接触器",
+        "translation": "AC contactor",
+        "via": "glossary"
+      },
+      {
+        "source": "变频器",
+        "translation": "VFD",
+        "via": "glossary"
+      },
+      {
+        "source": "进口",
+        "translation": "Imported",
+        "via": "glossary"
+      },
+      {
+        "source": "按钮",
+        "translation": "Push button",
+        "via": "glossary"
+      },
+      {
+        "source": "红/绿",
+        "translation": "Red/green",
+        "via": "glossary"
+      },
+      {
+        "source": "指示灯",
+        "translation": "Indicator lamp",
+        "via": "glossary"
+      },
+      {
+        "source": "绿色",
+        "translation": "Green",
+        "via": "glossary"
+      },
+      {
+        "source": "开关电源",
+        "translation": "Switching power supply",
+        "via": "glossary"
+      },
+      {
+        "source": "控制回路 CONTROL",
+        "translation": "CONTROL",
+        "via": "glossary"
+      },
+      {
+        "source": "断路器",
+        "translation": "Circuit breaker",
+        "via": "glossary"
+      },
+      {
+        "source": "急停按钮",
+        "translation": "E-stop button",
+        "via": "glossary"
+      },
+      {
+        "source": "中间继电器",
+        "translation": "Auxiliary relay",
+        "via": "glossary"
+      },
+      {
+        "source": "启动",
+        "translation": "Start",
+        "via": "glossary"
+      },
+      {
+        "source": "交流接触器线圈",
+        "translation": "AC contactor coil",
+        "via": "glossary"
+      },
+      {
+        "source": "交流接触器",
+        "translation": "AC contactor",
+        "via": "glossary"
+      },
+      {
+        "source": "交流接触器",
+        "translation": "AC contactor",
+        "via": "glossary"
+      },
+      {
+        "source": "停止",
+        "translation": "Stop",
+        "via": "glossary"
+      },
+      {
+        "source": "运行指示灯",
+        "translation": "Run indicator",
+        "via": "glossary"
+      },
+      {
+        "source": "故障复位",
+        "translation": "Fault reset",
+        "via": "glossary"
+      },
+      {
+        "source": "变频器",
+        "translation": "VFD",
+        "via": "glossary"
+      },
+      {
+        "source": "故障指示灯",
+        "translation": "Fault indicator",
+        "via": "glossary"
+      },
+      {
+        "source": "控制电源 24VDC",
+        "translation": "Control power 24VDC",
+        "via": "glossary"
+      },
+      {
+        "source": "制动电阻 R1 100Ω 1.5kW",
+        "translation": "Braking resistor R1 100Ω 1.5kW",
+        "via": "glossary"
+      },
+      {
+        "source": "温控器 40°C",
+        "translation": "Thermostat 40°C",
+        "via": "glossary"
+      },
+      {
+        "source": "柜内散热风扇",
+        "translation": "Cabinet cooling fan",
+        "via": "glossary"
+      },
+      {
+        "source": "至PLC输入",
+        "translation": "To PLC input",
+        "via": "model"
+      },
+      {
+        "source": "至PLC输入",
+        "translation": "To PLC input",
+        "via": "model"
+      },
+      {
+        "source": "电机 M1",
+        "translation": "Motor M1",
+        "via": "glossary"
+      },
+      {
+        "source": "变压器 T1 10kVA",
+        "translation": "Transformer T1 10kVA",
+        "via": "glossary"
+      },
+      {
+        "source": "接线盒 JB1",
+        "translation": "Junction box JB1",
+        "via": "glossary"
+      },
+      {
+        "source": "端子排 XT1",
+        "translation": "Terminal block XT1",
+        "via": "glossary"
+      }
+    ]
+  },
+  "manual": {
+    "source": "tests/make_sample.py (German, Spanish and French pages, a table, a picture and a scan)",
+    "stats": {
+      "pages": 3,
+      "translated_pages": 3,
+      "blocks": 24,
+      "ocr_blocks": 8,
+      "kept": 1,
+      "glossary": 0,
+      "model": 24,
+      "shortened": 0,
+      "seconds": 4.8,
+      "requests": 1
+    },
+    "pages": [
+      {
+        "page": 1,
+        "before": "/results/manual1-before.webp",
+        "after": "/results/manual1-after.webp"
+      },
+      {
+        "page": 2,
+        "before": "/results/manual2-before.webp",
+        "after": "/results/manual2-after.webp"
+      },
+      {
+        "page": 3,
+        "before": "/results/manual3-before.webp",
+        "after": "/results/manual3-after.webp"
+      }
+    ]
+  }
+}

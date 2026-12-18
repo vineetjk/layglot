@@ -93,9 +93,14 @@ class JobManager:
             return
         job.status = "running"
         try:
+            def on_event(event: dict) -> None:
+                if event["type"] == "done":  # the result is written; let clients download it at once
+                    job.status = "done"
+                job.add_event(event)
+
             translate_pdf(
                 job.source, job.result, self.settings, self.translator,
-                on_event=job.add_event, preview_dir=job.previews, should_cancel=lambda: job.cancel,
+                on_event=on_event, preview_dir=job.previews, should_cancel=lambda: job.cancel,
             )
             job.status = "done"
         except Cancelled:

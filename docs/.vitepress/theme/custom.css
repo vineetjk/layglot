@@ -1,0 +1,38 @@
+:root {
+  --vp-c-brand-1: #3730a3;
+  --vp-c-brand-2: #4338ca;
+  --vp-c-brand-3: #312e81;
+  --vp-c-brand-soft: rgba(67, 56, 202, 0.12);
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #312e81 30%, #14b8a6);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(20, 184, 166, 0.35), rgba(49, 46, 129, 0.35));
+  --vp-home-hero-image-filter: blur(56px);
+  --lg-teal: #14b8a6;
+}
+.dark {
+  --vp-c-brand-1: #a5b4fc;
+  --vp-c-brand-2: #818cf8;
+  --vp-c-brand-3: #6366f1;
+  --vp-c-brand-soft: rgba(129, 140, 248, 0.16);
+  --vp-home-hero-name-background: linear-gradient(120deg, #a5b4fc 30%, #5eead4);
+}
+.VPHero .image-src { max-width: 220px; }
+
+/* Sections under the home page hero */
+.lg-section { max-width: 1152px; margin: 0 auto; padding: 56px 24px 0; }
+.lg-section h2 { font-size: 28px; font-weight: 700; line-height: 1.25; margin: 0 0 8px; border: 0; padding: 0; }
+.lg-section > p.lead { color: var(--vp-c-text-2); max-width: 760px; margin: 0 0 24px; }
+.lg-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.lg-card { border: 1px solid var(--vp-c-divider); border-radius: 12px; padding: 18px 20px; background: var(--vp-c-bg-soft); }
+.lg-card h3 { margin: 0 0 6px; font-size: 16px; }
+.lg-card p { margin: 0; color: var(--vp-c-text-2); font-size: 14px; line-height: 1.55; }
+.lg-num { font-size: 32px; font-weight: 700; color: var(--vp-c-brand-1); line-height: 1.1; }
+.lg-num small { font-size: 15px; font-weight: 500; color: var(--vp-c-text-2); }
+.lg-note { border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.08); padding: 12px 16px; border-radius: 6px; font-size: 14px; color: var(--vp-c-text-1); }
+.lg-note strong { color: #b45309; }
+.dark .lg-note strong { color: #fbbf24; }
+.lg-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); }
+.lg-tag.teal { background: rgba(20, 184, 166, 0.14); color: #0f766e; }
+.dark .lg-tag.teal { color: #5eead4; }
+.lg-tag.amber { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+.lg-home-end { height: 64px; }

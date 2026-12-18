@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "layglot"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-hosted document translation that keeps the layout. Drop in a PDF in any language, get it back in English."
 readme = "README.md"
 license = "Apache-2.0"
@@ -21,6 +21,7 @@ dependencies = [
   "pypdfium2>=4.30",
   "reportlab>=4.0",
   "pillow>=10.0",
+  "numpy>=1.24",
   "pytesseract>=0.3.10",
   "fastapi>=0.110",
   "uvicorn>=0.29",
@@ -28,10 +29,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.27", "fonttools>=4.40"]
 # Fast content-stream scanner written in Rust; build it from ./native (needs a Rust toolchain):
 #   pip install ./native
+# Network server written in Rust: ./server (cargo build --release --manifest-path server/Cargo.toml)
 
+
+[project.urls]
+Homepage = "https://vineetjk.github.io/layglot/"
+Documentation = "https://vineetjk.github.io/layglot/guide/"
+Source = "https://github.com/vineetjk/layglot"
+Issues = "https://github.com/vineetjk/layglot/issues"
 
 [project.scripts]
 layglot = "layglot.cli:main"

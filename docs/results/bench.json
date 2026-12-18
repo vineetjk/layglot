@@ -1,0 +1,16 @@
+{
+  "pages": 300,
+  "megabytes": 17.2,
+  "cpu": 4,
+  "rust": {
+    "seconds": 11.5,
+    "native": true,
+    "pages": 300
+  },
+  "python": {
+    "seconds": 22.8,
+    "native": false,
+    "pages": 300
+  },
+  "speedup": 2.0
+}
