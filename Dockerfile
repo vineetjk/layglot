@@ -32,7 +32,8 @@ COPY --from=build /wheels /wheels
 COPY --from=build /build/server/target/release/layglot-server /usr/local/bin/layglot-server
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --no-cache-dir /wheels/*.whl . && rm -rf /wheels && useradd --create-home --uid 1000 layglot
+RUN pip install --no-cache-dir /wheels/*.whl . && rm -rf /wheels && useradd --create-home --uid 1000 layglot \
+ && mkdir -p /data && chown layglot:layglot /data
 
 USER layglot
 ENV LAYGLOT_HOST=0.0.0.0 \
