@@ -9,11 +9,12 @@ const stages = [
       'Rust content-stream scanner (about 2× faster reading of long drawing sets)',
       'Rust network server, web client with live preview, CLI, Docker',
       'CI for every push, release builds, this documentation site',
+      'Real model results on this site from a small 7B model on a CPU',
     ],
   },
   {
     name: 'Next', tag: '', items: [
-      'Real model results on this site (a 7B local model and a large one)',
+      'Results from a large model on a GPU, side by side with the 7B',
       'Sideways, vertical and very small Chinese labels on scanned sheets',
       'Short labels inside pictures that OCR misses today',
       'Review mode: accept or fix each label before the PDF is written',

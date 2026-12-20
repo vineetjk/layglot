@@ -12,6 +12,8 @@ read by OCR), not how well a model translates. The JSON and the site say so.
 Run it against a real model to publish real translations:
 
     python docs/scripts/make_results.py --api-base http://localhost:11434/v1 --model qwen2.5:7b-instruct
+    python docs/scripts/make_results.py --api-base http://127.0.0.1:8080/v1 --model qwen2.5-7b-instruct \
+        --concurrency 1 --timeout 1500    # a CPU-only llama.cpp server answers one request at a time
     python docs/scripts/make_results.py --api-base http://gpu-box:8000/v1 --model Qwen3.5-122B-A10B \
         --extra-body '{"chat_template_kwargs": {"enable_thinking": false}}'
 
@@ -110,6 +112,9 @@ def main() -> int:
     ap.add_argument("--api-key", default="")
     ap.add_argument("--extra-body", help="JSON merged into each request")
     ap.add_argument("--label", help="How to name the model on the site (default: the model name)")
+    ap.add_argument("--concurrency", type=int, help="Requests sent at the same time (1 for a CPU-only server)")
+    ap.add_argument("--timeout", type=float, help="Seconds to wait for one request (raise it for slow servers)")
+    ap.add_argument("--note", help="A sentence or two shown with the results: the hardware, what the model got wrong")
     args = ap.parse_args()
 
     IMAGES.mkdir(parents=True, exist_ok=True)
@@ -131,6 +136,10 @@ def main() -> int:
         api_base=api_base, model=model, api_key=args.api_key, cache=False,
         extra_body=json.loads(args.extra_body) if args.extra_body else {},
     )
+    if args.concurrency:
+        settings = settings.merged(concurrency=args.concurrency)
+    if args.timeout:
+        settings = settings.merged(request_timeout=args.timeout)
 
     import make_sample
     import make_schematics
@@ -190,7 +199,7 @@ def main() -> int:
         "generated": date.today().isoformat(),
         "layglot": __version__,
         "rust_scanner": content.native_available(),
-        "model": {"name": args.label or model, "stand_in": stand_in},
+        "model": {"name": args.label or model, "stand_in": stand_in, "note": args.note or ""},
         "seconds": elapsed,
         "drawings": {
             "source": "tests/make_schematics.py (generated A3 sheets that copy what CAD exports look like)",

@@ -47,8 +47,8 @@ point Layglot at is a hosted one.
   <img src="docs/public/results/closeup2-before.webp" alt="Control circuit labels, original" width="49%">
   <img src="docs/public/results/closeup2-after.webp" alt="Control circuit labels, translated by Layglot" width="49%">
   <br><sub>A generated test sheet before and after. Designators, wire numbers and English labels are the
-  original PDF objects. The English here comes from the built-in glossary and the stand-in model the
-  tests use, not from a real model; see <a href="https://vineetjk.github.io/layglot/results">Results</a>.</sub>
+  original PDF objects. The English comes from the built-in glossary and Qwen2.5 7B Instruct, a small
+  model run on 4 CPU cores; see <a href="https://vineetjk.github.io/layglot/results">Results</a>.</sub>
 </p>
 
 ## Quick start
@@ -159,15 +159,17 @@ numbers (measured with `docs/scripts/make_results.py` and `docs/scripts/bench.py
 
 | | |
 | --- | --- |
-| Labels translated on 5 sheets | 225 (175 from the glossary, 50 by the model, 76 read by OCR) |
+| Labels translated on 5 sheets | 229 (175 from the glossary, 54 by the model, 76 read by OCR) |
 | Labels left exactly as they were | 258; all 9 codes checked appear as often before as after |
-| Chinese left in the output's text layer | 0 on every sheet |
+| Chinese left in the output's text layer | 0 on every sheet (the scanned sheet has no text layer; some Chinese is still visible on it) |
+| Model time, Qwen2.5 7B Instruct Q4_K_M on 4 CPU cores, no GPU | 161 s for the 5 sheets, 113 s for the 3-page manual |
 | 300 A3 sheets (17 MB), model and OCR left out | 22.8 s with the Python scanner, 11.5 s with the Rust one (4 CPU cores) |
 
-The model answers in those pictures come from the stand-in model the tests use, which
-returns fixed English for the sample files. They show what Layglot does to the page, not how
-well a model translates. Run `docs/scripts/make_results.py --api-base … --model …` to make
-the same pictures with your own model.
+The model answers in those pictures come from Qwen2.5 7B Instruct (Q4_K_M) served by llama.cpp on
+4 CPU cores with no GPU, a deliberately small setup. It gets most labels and notes right, with slips a
+larger model avoids: 至PLC输入 became "to input PLC", 张工 "Zhang Engineer", 图 1 "Diagram 1", and three
+short French lines in the manual were left as they were. Run
+`docs/scripts/make_results.py --api-base … --model …` to make the same pictures with your own model.
 
 ## Configuration
 

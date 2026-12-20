@@ -24,7 +24,7 @@ const left = d.sheets.reduce((n: number, s: any) => n + s.chinese_left_in_text_l
     <div class="lg-card">
       <div class="lg-num">{{ left }} <small>Chinese characters</small></div>
       <h3>left in the text layer</h3>
-      <p>Checked on every sheet of the output. Chinese inside pictures is not counted here; see the known gaps on the Results page.</p>
+      <p>Checked on every sheet of the output. Chinese inside pictures, and on the scanned sheet (which has no text layer), is not counted here; see the known gaps on the Results page.</p>
     </div>
     <div class="lg-card">
       <div class="lg-num">{{ bench.speedup }}× <small>faster</small></div>

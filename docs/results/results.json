@@ -1,24 +1,25 @@
 {
-  "generated": "2026-12-18",
+  "generated": "2026-12-20",
   "layglot": "0.3.0",
   "rust_scanner": true,
   "model": {
-    "name": "stand-in",
-    "stand_in": true
+    "name": "Qwen2.5 7B Instruct (Q4_K_M, CPU only)",
+    "stand_in": false,
+    "note": "A deliberately small setup: Qwen2.5 7B Instruct (Q4_K_M) served by llama.cpp on 4 CPU cores with no GPU. The model took 161 s for the five sheets and 113 s for the manual. It got most labels and notes right, but made slips a larger model avoids: 至PLC输入 became “to input PLC”, 张工 “Zhang Engineer”, 图 1 “Diagram 1”, and three short French lines in the manual were left untranslated. Some Chinese on the scanned sheet is still not read by OCR; see the known gaps."
   },
-  "seconds": 22.1,
+  "seconds": 273.7,
   "drawings": {
     "source": "tests/make_schematics.py (generated A3 sheets that copy what CAD exports look like)",
     "stats": {
       "pages": 5,
       "translated_pages": 5,
-      "blocks": 225,
+      "blocks": 229,
       "ocr_blocks": 76,
       "kept": 258,
       "glossary": 175,
-      "model": 50,
-      "shortened": 0,
-      "seconds": 17.21,
+      "model": 54,
+      "shortened": 3,
+      "seconds": 161.07,
       "requests": 1
     },
     "sheets": [
@@ -351,12 +352,12 @@
       },
       {
         "source": "至PLC输入",
-        "translation": "To PLC input",
+        "translation": "to input PLC",
         "via": "model"
       },
       {
         "source": "至PLC输入",
-        "translation": "To PLC input",
+        "translation": "to input PLC",
         "via": "model"
       },
       {
@@ -392,7 +393,7 @@
       "glossary": 0,
       "model": 24,
       "shortened": 0,
-      "seconds": 4.8,
+      "seconds": 112.51,
       "requests": 1
     },
     "pages": [

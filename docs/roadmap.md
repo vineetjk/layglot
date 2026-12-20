@@ -14,7 +14,7 @@ Layglot is built in the open. This is the plan as it stands; the order of **Next
 
 ## What "done" means for the next steps
 
-- **Real model results.** This site shows output from a stand-in model today. The next step is to publish the same sheets translated by a small local model (7B) and a large one, side by side, with the time each took.
+- **Real model results.** This site now shows the sheets translated by a small model (Qwen2.5 7B on 4 CPU cores). The next step is the same sheets from a large model on a GPU, side by side, with the time each took.
 - **Scanned sheets.** Sideways, vertical and very small Chinese labels on scans are read as well as they are on vector pages, and labels OCR cannot read safely stay in Chinese rather than being guessed.
 - **Review mode.** Before the PDF is written you can see each label next to its translation in the web client, fix it, and have the fix go into your glossary.
 - **Office files.** Word, Excel and PowerPoint in, the same file type out.

@@ -12,5 +12,7 @@ import data from '../../../results/results.json'
   </p>
   <p v-else class="lg-note">
     Translations by <strong>{{ data.model.name }}</strong>, generated {{ data.generated }} with Layglot {{ data.layglot }}.
+    Labels marked <em>glossary</em> come from Layglot's built-in glossary with no model involved.
+    <template v-if="data.model.note"><br>{{ data.model.note }}</template>
   </p>
 </template>

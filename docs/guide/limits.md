@@ -9,5 +9,5 @@ What Layglot does not do yet, so you know before you rely on it. Each of these i
 - **PDF only.** Word, Excel and PowerPoint files are next. Export them to PDF for now.
 - **English is the tested target.** Other targets work through `--target`, but are not tested.
 - **The typeface is not kept.** Translated text uses DejaVu Sans.
-- **Model quality is yours to choose.** The results on this site use a stand-in model; see [Results](/results). Try your model on a few sheets before a long run.
+- **Model quality is yours to choose.** The results on this site come from a small 7B model on a CPU, and show the kind of slips small models make; see [Results](/results). Try your model on a few sheets before a long run.
 - **OCR quality depends on the Tesseract language packs installed.**
